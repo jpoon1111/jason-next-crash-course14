@@ -1,0 +1,675 @@
+
+
+
+1 App Router
+
+    New way to do routing in NextJS
+    
+    We have app folder and inside that app folder we have page.js and layout,js within each folder if it have a page.js, then it becomes a public route so can be access by users
+
+    example below...
+
+    app =>
+        layout.js 
+        page.js 
+        dashboard => page.js
+        |    
+        |---->settings=> page.js
+        |    
+        |---->analytics=> page.js
+
+        NOTE: you can also have nested layouts for each folder
+        app/
+            layout.js          ← root layout (wraps everything)
+            page.js            ← /
+            dashboard/
+                layout.js        ← nested layout (wraps only dashboard routes)
+                page.js          ← /dashboard
+                settings/
+                page.js        ← /dashboard/settings
+                analytics/
+                page.js        ← /dashboard/analytics
+
+    ┌─────────────────────────┐
+    │  (Root layout - navbar) │
+    │  ┌───────────────────┐  │
+    │  │  Posts  ← h1      │  │
+    │  │  {children}       │  │ ← your page.js content 
+    │  └───────────────────┘  │    goes here
+    └─────────────────────────┘
+
+
+    NOTE: older version of 13 and below, we have a page folder and in that folder we have index.js
+    Explained in 1* below...
+
+
+    In the layout.js for NextJS, everything in the {children } is everything that is in our app folder and Nextjs does all the work for us...
+
+    export default function RootLayout({ children }) { <---
+        return (
+            <html lang="en">
+            <body
+                className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+            >
+                {children} <---
+            </body>
+            </html>
+        );
+        }
+
+
+        NOTE:
+                
+            The root layout.js wraps every page in your entire app.
+            The dashboard layout.js only wraps pages inside the dashboard folder. So children inside it refers to either dashboard/page.js or dashboard/settings/page.js depending on which route you're on.
+            Visually:
+            Root Layout
+            └── Dashboard Layout        ← dashboard/layout.js
+                    └── Dashboard Page    ← children (changes per route)
+                        or
+                    └── Settings Page     ← children (changes per route)
+            Real example:
+            javascript// dashboard/layout.js
+            export default function DashboardLayout({ children }) {
+            return (
+                <div>
+                <h1>Dashboard Sidebar</h1>
+                {children}  {/* shows dashboard or settings page */}
+                </div>
+            )
+            }
+            So the sidebar only shows on dashboard routes, not on your posts or users pages. That's the power of nested layouts — each section of your app can have its own shared UI.
+
+
+**1**
+    ================================================================
+    NEXT.JS 13 AND EARLIER vs NEXT.JS 14+
+    ================================================================
+
+    ----------------------------------------------------------------
+    NEXT.JS 13 AND EARLIER (Pages Router)
+    ----------------------------------------------------------------
+
+    - Files go in the "pages/" folder
+    - Filename = route
+        Example: posts.js → localhost:3000/posts
+
+    - _app.js is used for global layout
+    - _document.js is used for HTML document
+
+    - getServerSideProps for server side data fetching
+    - getStaticProps for static data fetching
+
+    - useRouter imported from "next/router"
+    - router.query used to get URL params
+
+    - Everything is a CLIENT COMPONENT by default
+
+    ----------------------------------------------------------------
+    NEXT.JS 14+ (App Router)
+    ----------------------------------------------------------------
+
+    - Files go in the "app/" folder
+    - Folder name = route, file must always be named page.js
+        Example: app/posts/page.js → localhost:3000/posts
+
+    - layout.js replaces both _app.js and _document.js
+
+    - No getServerSideProps — just fetch directly in async components
+    - No getStaticProps — handled automatically by Next.js
+
+    - useRouter imported from "next/navigation"
+    - useParams() used to get URL params
+
+    - Everything is a SERVER COMPONENT by default
+    - Add "use client" at the top to make it a client component
+    - You MUST use "use client" when using hooks like:
+        useState, useEffect, useRouter, useParams
+
+    ----------------------------------------------------------------
+    QUICK TRANSLATION TABLE
+    ----------------------------------------------------------------
+
+    Next.js 13                  →   Next.js 14+
+    -----------------------------------------------------------
+    pages/posts.js              →   app/posts/page.js
+    pages/[username].js         →   app/[username]/page.js
+    _app.js                     →   layout.js
+    getServerSideProps          →   async component + fetch()
+    next/router                 →   next/navigation
+    router.query.username       →   useParams().username
+    [username].js               →   [username]/page.js (folder)
+
+    ----------------------------------------------------------------
+    KEY THINGS TO REMEMBER
+    ----------------------------------------------------------------
+
+    1. App Router always needs a FOLDER + page.js, never just a file
+    2. Dynamic routes use square brackets: [username]
+    3. Hooks require "use client" at the top of the file
+    4. layout.js must always have <html> and <body> tags
+    5. Server components can fetch data directly — no need for hooks
+    6. Use next/navigation NOT next/router in Next.js 14+
+
+    ----------------------------------------------------------------
+    EXAMPLE: Fetching Data
+    ----------------------------------------------------------------
+
+    Next.js 13 (Pages Router):
+    ---------------------------
+    export async function getServerSideProps() {
+        const res = await fetch("https://api.example.com/posts")
+        const data = await res.json()
+        return {
+            props: { posts: data }
+        }
+    }
+
+    export default function Posts({ posts }) {
+        return (
+            <ul>
+                {posts.map(post => <li key={post.id}>{post.title}</li>)}
+            </ul>
+        )
+    }
+
+
+    Next.js 14+ (App Router):
+    --------------------------
+    export default async function Posts() {
+        const res = await fetch("https://api.example.com/posts")
+        const posts = await res.json()
+
+        return (
+            <ul>
+                {posts.map(post => <li key={post.id}>{post.title}</li>)}
+            </ul>
+        )
+    }
+
+    ================================================================
+
+API routes-
+New features in 14 or later makes it easier 
+            First we make an route.js that sits inside api folder that is also inside app folder
+
+            app/api/route.js
+
+            then add this
+            import { NextResponse } from "next/server";
+
+                export async function GET (){
+                    return NextResponse.json({
+                        fruits: ["apple", "grapes", "oranges"]
+                    })
+                }
+
+            then when you navigate to "http://localhost:3000/api" then you get the json that contain fruits
+                    {
+                        "fruits": [
+                        "apple",
+                        "grapes",
+                        "oranges"
+                        ]
+                    }
+
+
+            Now lets say you want to create a route for Users with users ID
+
+            app/api/users/[userId]
+            http://localhost:3000/api/users/[userId] 
+            (you can put any letter or number in [userId])
+
+            then...
+
+            import { NextResponse } from "next/server"
+
+
+                //You want request for request but context is only if you want the params (paramters)
+                export async function GET(request, context){
+                    
+                    const {userId} = await context.params
+
+                    return NextResponse.json({
+                        userId
+                    })
+                }
+
+
+            Great question! In a Next.js API route handler:
+                request is the incoming HTTP request object. It contains info about the request itself, like:
+                jsrequest.method      // "GET", "POST", etc.
+                request.headers     // request headers
+                request.url         // the full URL
+                request.body        // the body (for POST requests)
+                context contains additional information Next.js passes about the route, mainly params for dynamic segments:
+                jscontext.params      // { userId: "123" } — the dynamic route params
+                ```
+
+                So in your folder structure `app/api/users/[userId]/route.js`, when someone hits `/api/users/123`:
+                ```
+                request → everything about the HTTP request (headers, body, url...)
+                context → { params: { userId: "123" } }  ← the [userId] from the URL
+                A real world example using both:
+                jsexport async function POST(request, context) {
+                const { userId } = await context.params      // from the URL /api/users/123
+                const body = await request.json()            // from the request body
+
+                console.log(userId)  // "123"
+                console.log(body)    // { name: "John" }
+                }
+                Think of it simply as:
+
+                request = what the user sent to you
+                context = what Next.js tells you about the route
+
+            When making a post request...
+                export async function POST (request){
+                    const fruits = await request.json()
+
+                    return NextResponse.json(fruits)
+                }
+
+
+            NOTE:
+            Next.js 14 (instructor):
+            jsconst userId = context.params.userId  // ✅ works fine
+            Next.js 15 (you):
+            jsconst { userId } = await context.params  // ✅ must await
+
+
+        TIP: You can fake a fetch request from a client or user using" Fetch Client" extension in VS code
+
+        ----When Asking AI-----
+                how do i your task description + give a role to ai + expectation + set limitation + narrow down the scope
+                to save fruits to database for mango and bananas assuming i have  
+
+                fruits: ["apple", "grapes", "oranges"]
+
+                already in db
+                7:42 PM
+
+                Deconstructed prompt structure for MongoDB fruit database insertion
+                Deconstructed prompt structure for MongoDB fruit database insertion
+
+                Here's how you'd structure that prompt:
+
+                Role:
+
+                You are an expert Next.js and MongoDB developer
+
+                Task:
+
+                Write a POST API route in Next.js that saves fruits to a MongoDB database using Mongoose
+
+                Expectation:
+
+                The route should accept an array of fruits and save them to the database, then return a success message with the saved fruits
+
+                Limitation:
+
+                Use Next.js App Router with ESM import syntax
+                Use Mongoose for MongoDB
+                Do not use any other libraries
+                Only handle the POST method
+                Scope:
+
+                The database already has ["apple", "grapes", "oranges"]. I only need to add "mango" and "banana" without duplicating existing entries
+
+                Putting it all together as one prompt you'd send to an AI:
+
+                You are an expert Next.js and MongoDB developer.
+
+                Write a POST API route in Next.js App Router using ESM imports and Mongoose 
+                that saves fruits to a MongoDB database. 
+
+                The route should accept an array of fruits and save them without creating 
+                duplicates. Return a success message with the saved fruits.
+
+                Only use Mongoose, no other libraries. Only handle the POST method.
+
+                The database already contains ["apple", "grapes", "oranges"]. 
+                I need to add "mango" and "banana" without duplicating existing entries.
+                This structure works well because:
+
+                Role → tells AI what expert to act as
+                Task → what you want done
+                Expectation → what the output should do
+                Limitation → boundaries to keep answer focused
+                Scope → narrows the exact problem so AI doesn't over-engineer
+
+                Example...
+                    Certainly! Here's how you could structure your request:
+
+                        Task Description:
+                        I want to learn how to store items in a database using a POST request.
+
+                        Role for AI:
+                        Act as a backend developer and provide a code example.
+
+                        Expectation:
+                        I expect a clear, concise example of a POST request that inserts 'mango' and 'banana' into a fruits table.
+
+                        Set Limitation:
+                        Only include code snippets and brief explanations—avoid lengthy text or unrelated information.
+
+                        Narrowed Scope:
+                        Focus specifically on the syntax and structure of the POST request using a language like JavaScript with Express or Python with Flask.
+
+                        By following this structure, you'll get organized and focused responses that directly address your needs.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+2 Client components vs server components
+
+        ================================================================
+        SERVER COMPONENT vs CLIENT COMPONENT FLOW
+        ================================================================
+
+        ----------------------------------------------------------------
+        CLIENT COMPONENT FLOW
+        ----------------------------------------------------------------
+
+        Browser requests the page
+                ↓
+        Server passes the JavaScript to the client (browser)
+                ↓
+        Browser downloads it
+                ↓
+        Browser runs it
+                ↓
+        Browser renders the HTML
+
+        NOTE: The browser does all the heavy lifting.
+            It has to wait to download the JavaScript first
+            before it can show anything on screen.
+            This is why Client Components are slightly slower.
+
+        ----------------------------------------------------------------
+        SERVER COMPONENT FLOW
+        ----------------------------------------------------------------
+
+        Browser requests the page
+                ↓
+        Server runs the JavaScript itself
+                ↓
+        Server renders the HTML
+                ↓
+        Server sends only the HTML to the browser
+                ↓
+        Browser just displays it
+
+        NOTE: The server does all the heavy lifting.
+            The browser never receives, downloads, or runs 
+            any JavaScript. It just gets the finished HTML
+            and displays it immediately.
+            This is why Server Components are faster.
+
+        ----------------------------------------------------------------
+        KEY DIFFERENCES SUMMARY
+        ----------------------------------------------------------------
+
+                                Client Component    Server Component
+        -----------------------------------------------------------------
+        Who runs JavaScript?       Browser             Server
+        Browser downloads JS?        YES                 NO
+        Browser runs JS?             YES                 NO
+        What browser receives?    JavaScript           HTML only
+        Speed                       Slower              Faster
+        Can use hooks?               YES                 NO
+        Can be interactive?          YES                 NO
+
+        ----------------------------------------------------------------
+        SIMPLE ANALOGY
+        ----------------------------------------------------------------
+
+        Client Component = Restaurant that sends you the raw ingredients
+                        and recipe. You (browser) have to cook it yourself.
+
+        Server Component = Restaurant that cooks the food in the kitchen
+                        and sends you the finished plate ready to eat.
+                        You (browser) just eat it.
+
+        ================================================================
+
+
+
+    Client components 
+        are rendered on the browser
+        -what happens is javascript is downloaded in the brwoser and then that javascript injects html into the browser
+        -runs in the browser. The JavaScript is actually sent to and executed in the browser. This means it can be interactive — it can respond to clicks, typing, form submissions, and update what's shown on screen without refreshing the page. The downside is it's slightly slower because the browser has to download and run the JavaScript first before anything shows up.
+        Coloring book = Client Component (arrives unfinished, you interact with it in the browser)
+    
+    Server compoents 
+        are executed on the server and then sends HTML to the browser
+        -what hapapnes is javascripts are executed on the server to render the HTML and then sends the HTML to the client (browser)
+        -runs on the server before anything reaches the browser. The server does all the work — fetching data, processing it — and then sends back plain finished HTML to the browser. The browser just displays it without doing any extra work. It's faster because no JavaScript is sent to the browser. You can't do anything interactive with it though, no clicks, no state changes, nothing that reacts to the user.
+        Regular book = Server Component (finished, ready to read, no interaction)
+
+        Server Component is like a printed newspaper — the content is already prepared and finished before it reaches you. You can read it but you can't interact with it.
+
+
+            EDITED: REASONS TO USE:
+            1. Faster initial load time because the browser receives 
+                ready made HTML — no waiting for JavaScript to run first
+
+            2. Smaller in size — Client Components send JavaScript to 
+                the browser which takes time to download and execute.
+                Server Components send plain HTML directly, no JavaScript 
+                is sent to the browser at all.
+
+            3. More secure — sensitive data like API keys and database 
+                calls stay on the server and are never exposed to the browser
+
+            4. Good for — fetching data, displaying content, blog posts, 
+                product pages, anything that does not need user interaction
+    
+    
+    In Nextjs14 are server componenet  by default while NextJS13 and bellow are not
+
+    
+    useState() requires to be Client component so it can only be used on the Client side
+    In order to make it a Client side, we need to add "use client" at the top of the component
+
+    Client Compoent are good for User inputs or tracking location of the cursor
+        Simple rule — anything that needs to react to the user or the browser in real time is a Client Component. If the user can trigger it or interact with it, it needs "use client".
+        Client Components are good for:
+            User Interaction
+
+            User inputs (forms, text fields)
+            Button clicks
+            Tracking cursor/mouse position
+            Drag and drop
+            Keyboard shortcuts
+
+            State Management
+
+            Anything that changes on screen without a page reload
+            Toggling a menu open and closed
+            Showing and hiding content
+            Counters
+
+            Browser APIs
+
+            localStorage and sessionStorage
+            Geolocation (getting user's location)
+            Camera and microphone access
+            Notifications
+
+            Real Time
+
+            Live chat
+            Notifications that update automatically
+            Live search results as you type
+            Progress bars
+
+            Animations and UI
+
+            Modals and popups
+            Dropdown menus
+            Sliders and carousels
+            Tooltips on hover
+
+         Server Compoennts 
+            -on the other hand is great for fetching Data
+
+            Example
+            import React from "react";
+            import CreatePost from "@/app/components/CreatePost";
+            import { db } from "@/firebase";
+            import { collection, getDocs} from "firebase/firestore";
+
+
+                export default async function Page({params}) {
+                const {docs} = await getDocs(collection(db, "posts"))
+
+                console.log(docs)
+                
+
+                return (
+                    <div>
+                    <div>
+                        <CreatePost></CreatePost>
+                    </div>
+
+                    <ul>
+                        {docs.map(p => <li key={p.id}>{p.data().post}</li>)}
+                    </ul>
+                    </div>
+                );
+
+                }
+
+-Cool things with Server components
+    Lets first "npm install firebase"
+
+    then go to the firebase website
+    log in and then create new firebase
+    once it is created, go to project overview
+    after that click add App> web> input nickname> register app
+    once registered,  copy the source code
+
+    back in VS code create a file firebase.js
+
+   
+   Creating a Post-
+
+    usually we use client side to create a post and send that ot he DB and store it, 
+    but it exposes sensitive information so we cannot do that
+        
+        <button onClick={handleEvent}>
+         and we define event before return...
+
+        function handleEvent() {
+            .....
+        }
+
+    instead we will use server component.
+
+        we accomplish this by removing "use client" and anything that is client side liek useState and use useEffect
+
+        and everything then add     
+            async function addPost(formData) {
+                "use server"
+
+                const post = formData.get("post")
+            }
+            NOTE:             }
+            FormData is a built-in browser/JavaScript object that automatically collects all the values from a form when it's submitted. Instead of manually getting each input value with useState, FormData grabs everything at once.
+
+            "use server" marks a function as a Server Action — meaning that function runs on the server, not the browser. It's like "use client" but the opposite.
+            Key things:
+
+                formData.get("name") — gets a specific input value by its name attribute
+                action={addPost} — tells the form to run addPost when submitted
+                No useState needed — FormData handles the values automatically
+                No "use client" needed — everything runs on the server
+
+                This is the modern Next.js 14+ way of handling forms — your mentor likely used useState and onSubmit which is the older client side approach.
+
+        and add name to reference textarea like...
+            name="post"
+
+        Full code explained...
+        import { db } from "@/firebase";
+        // imports your Firestore database connection from firebase.js
+
+        import { collection, addDoc } from "firebase/firestore";
+        // collection - references a Firestore collection
+        // addDoc - adds a new document to Firestore
+
+        import { revalidatePath } from "next/cache";
+        // revalidatePath - tells Next.js to refresh a specific page
+        // after new data is added, so the page shows the latest posts
+
+        export default function CreatePost(){
+        // regular component, no "use client" needed
+        // because we're using a server action for form handling
+
+            async function addPost(formData) {
+            // async function that runs when the form is submitted
+            // formData automatically collects all form input values
+
+                "use server"
+                // marks this function as a Server Action
+                // means this function runs on the SERVER, not the browser
+
+                const post = formData.get("post")
+                // gets the value from the textarea with name="post"
+                // formData.get("post") matches the name attribute on the textarea
+
+                await addDoc(collection(db, "posts"), {
+                    post: post
+                })
+                // collection(db, "posts") - points to the "posts" collection in Firestore
+                // addDoc - creates a new document in that collection
+                // { post: post } - the data to save, field name is "post", value is what user typed
+                // await - waits for Firestore to finish saving before moving on
+
+                revalidatePath("/posts")
+                // after saving, tells Next.js to refresh the /posts page
+                // so the new post appears immediately without manually refreshing
+
+            }
+
+            return (
+                <div>
+                    <h1 className="font-bold text-xl">Create Post</h1>
+                    {/* title of the form */}
+
+                    <form action={addPost}>
+                    {/* action={addPost} - runs addPost function when form is submitted */}
+                    {/* this is the Next.js 14+ way of handling forms using Server Actions */}
+
+                        <textarea 
+                            name="post"
+                            // name="post" is important - formData.get("post") uses this name
+                            className="border border-black w-[400px] h-[80px] resize-none" 
+                        />
+                        <br/>
+                        <button className="p-3 bg-blue-600 text-white w-full">Post</button>
+                        {/* clicking this submits the form and triggers addPost */}
+                    </form>
+                </div>
+            )
+        }
+
+
+3 Server actions
+
+
+
+
+
+
